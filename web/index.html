@@ -48,6 +48,15 @@
     </aside>
   </div>
   <section><h2>已签发交接</h2><div id="history"></div><div id="packet"></div></section>
+  <section>
+    <h2>旧票迁移复核</h2>
+    <p>脚本重新拼装后，选择上一构建下载的交接 JSON，按原稿范围提交给当前构建复核。</p>
+    <div class="controls">
+      <label>上一构建的交接 JSON<input type="file" id="old-receipt" accept="application/json"></label>
+      <button id="migrate" type="button">提交旧票复核</button>
+    </div>
+    <div id="migration"></div>
+  </section>
   <details><summary>本次拼装清单</summary><div id="layout"></div></details>
 </main>
 </body>

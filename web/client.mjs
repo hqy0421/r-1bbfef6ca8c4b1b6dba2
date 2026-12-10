@@ -7,6 +7,7 @@ import {
   paintContext,
   paintHistory,
   paintInspection,
+  paintMigration,
   paintPacket,
   paintRegion,
 } from './render.mjs';
@@ -18,6 +19,7 @@ class Notebook {
     this.session = null;
     this.workspace = null;
     this.run = null;
+    this.migrating = null;
     this.busy = false;
   }
 
@@ -143,6 +145,35 @@ class Notebook {
     this.message('已领取当前票号的源码摘录和现场证据。');
   }
 
+  async migrate(at = null) {
+    if (!this.migrating) {
+      const file = element('old-receipt').files[0];
+      if (!file) {
+        throw new Error('请先选择上一构建签发的交接 JSON');
+      }
+      this.migrating = JSON.parse(await file.text());
+    }
+    const result = await this.request('migrate', { receipt: this.migrating, run: this.run, at });
+    if (result.candidates) {
+      paintMigration(element('migration'), result, start => this.perform(() => this.migrate(start)));
+      this.message('新构建有多个位置能承接整段原稿，签发已暂停，待选。');
+      return;
+    }
+    if (!result.receipt) {
+      paintMigration(element('migration'), result, null);
+      this.message('迁移复核未通过，交接未签发。', true);
+      return;
+    }
+    this.migrating = null;
+    element('old-receipt').value = '';
+    element('migration').replaceChildren();
+    await this.refreshHistory();
+    await this.pickup(result.receipt.id);
+    this.editor.set(result.receipt.selection.start, result.receipt.selection.end);
+    await this.inspect();
+    this.message('已按当前构建复核签发，承接旧票 ' + result.receipt.supersedes.slice(0, 12) + '。');
+  }
+
   async refreshHistory() {
     const state = await this.request('status');
     const choices = [{ id: '', total: 0 }, ...state.captures];
@@ -168,6 +199,11 @@ class Notebook {
     this.bind('capture', 'click', () => this.capture());
     this.bind('inspect', 'click', () => this.inspect());
     this.bind('issue', 'click', () => this.issue());
+    this.bind('migrate', 'click', () => this.migrate());
+    this.bind('old-receipt', 'change', () => {
+      this.migrating = null;
+      element('migration').replaceChildren();
+    });
     this.bind('read-text', 'click', async () => {
       this.editor.fromText();
       await this.inspect();

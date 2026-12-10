@@ -65,6 +65,8 @@ export function dispatch(session, operation, input) {
       return session.status();
     case 'issue':
       return session.handoff.issue(input, input.run);
+    case 'migrate':
+      return session.handoff.migrate(input.receipt, input.run, input.at ?? null);
     case 'pickup':
       return session.handoff.pickup(input.id);
     default:

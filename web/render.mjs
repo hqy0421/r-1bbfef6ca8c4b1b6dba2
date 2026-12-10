@@ -177,18 +177,43 @@ export function paintHistory(target, state, open) {
     item.run,
     extent(item.start, item.end),
     item.owners.join('、'),
+    item.supersedes ? item.supersedes.slice(0, 8) : '—',
     button('领取 ' + item.id.slice(0, 8), () => open(item.id)),
   ]);
   if (!rows.length) {
     target.replaceChildren(node('p', '本会话尚未签发交接包。'));
     return;
   }
-  target.replaceChildren(table(['采集批', '生成范围', '维护组', '票号'], rows));
+  target.replaceChildren(table(['采集批', '生成范围', '维护组', '承接', '票号'], rows));
+}
+
+export function paintMigration(target, result, choose) {
+  const heading = node('h3', '旧票 ' + (result.supersedes ? result.supersedes.slice(0, 12) : '—') + ' 的迁移复核');
+  if (result.candidates) {
+    const rows = result.candidates.map((candidate, index) => [
+      index + 1,
+      extent(candidate.start, candidate.end),
+      button('采用该位置', () => choose(candidate.start)),
+    ]);
+    target.replaceChildren(heading,
+      node('p', '新构建有多个位置覆盖整段原稿，签发已暂停，请选择其一。'),
+      table(['候选', '生成区间', '选择'], rows));
+    return;
+  }
+  const issues = result.decision ? result.decision.issues : [];
+  const rows = issues.map(issue => [
+    reason(issue.reason),
+    issue.region ?? extent(issue.start, issue.end),
+  ]);
+  target.replaceChildren(heading,
+    node('p', '新构建复核未通过，交接未签发。'),
+    table(['待处理', '范围'], rows));
 }
 
 export function paintPacket(target, packet) {
   const title = node('h3', '已领取 ' + packet.id.slice(0, 12));
   const summary = node('p', packet.witnesses.length + ' 条现场证据 · ' + packet.excerpts.length + ' 个源码摘录');
+  const succession = node('p', packet.supersedes ? '承接旧票 ' + packet.supersedes : '首发交接，无承接旧票。', 'mono');
   const items = packet.excerpts.map(item => {
     const group = node('details');
     group.append(node('summary', item.source + ' · ' + extent(item.start, item.end)));
@@ -206,5 +231,5 @@ export function paintPacket(target, packet) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  target.replaceChildren(title, summary, save, ...items);
+  target.replaceChildren(title, summary, succession, save, ...items);
 }

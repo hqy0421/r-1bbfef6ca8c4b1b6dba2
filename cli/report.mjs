@@ -119,6 +119,9 @@ export function receiptText(value) {
   if (value.receipt) {
     lines.push(row('Receipt', value.receipt));
   }
+  if (value.supersedes) {
+    lines.push(row('Supersedes', value.supersedes));
+  }
   for (const issue of value.issues) {
     const detail = typeof issue.detail === 'object' ? JSON.stringify(issue.detail) : issue.detail;
     lines.push(row(issue.code, detail ?? ''));

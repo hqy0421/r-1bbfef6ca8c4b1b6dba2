@@ -3,6 +3,8 @@ import { digest, list } from '../origin/catalog.mjs';
 import { point } from '../origin/text.mjs';
 import { readSelection } from './decision.mjs';
 
+const ticketPattern = /^[a-f0-9]{64}$/;
+
 function addIssue(issues, code, detail) {
   issues.push({ code, detail });
 }
@@ -104,6 +106,9 @@ export function checkReceipt(workspace, packet) {
   if (id !== digest(JSON.stringify(content))) {
     addIssue(issues, 'receipt-digest', id);
   }
+  if (packet.supersedes !== undefined && packet.supersedes !== null && !ticketPattern.test(packet.supersedes)) {
+    addIssue(issues, 'receipt-supersedes', packet.supersedes);
+  }
   if (packet.file !== workspace.manifest.file || packet.build !== workspace.id) {
     addIssue(issues, 'receipt-build', packet.build);
     return { valid: false, issues };
@@ -123,6 +128,7 @@ export function checkReceipt(workspace, packet) {
     valid: issues.length === 0,
     build: workspace.id,
     receipt: id,
+    supersedes: packet.supersedes ?? null,
     issues,
   };
 }

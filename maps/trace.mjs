@@ -1,4 +1,4 @@
-import { point } from '../origin/text.mjs';
+import { comparePoints, point } from '../origin/text.mjs';
 
 function missing(grid, from, until, reason, source = null) {
   return {
@@ -12,6 +12,32 @@ function missing(grid, from, until, reason, source = null) {
     owner: null,
     length: until - from,
   };
+}
+
+export function collate(parts) {
+  const spans = [];
+  for (const part of parts) {
+    if (part.reason || !part.originalStart) {
+      throw new Error('handoff includes a position without a copied origin');
+    }
+    const last = spans.at(-1);
+    if (last && last.region === part.region && last.source === part.source
+        && comparePoints(last.end, part.originalStart) === 0
+        && comparePoints(last.generatedEnd, part.start) === 0) {
+      last.end = part.originalEnd;
+      last.generatedEnd = part.end;
+      continue;
+    }
+    spans.push({
+      source: part.source,
+      region: part.region,
+      start: part.originalStart,
+      end: part.originalEnd,
+      generatedStart: part.start,
+      generatedEnd: part.end,
+    });
+  }
+  return spans;
 }
 
 export class TraceIndex {
